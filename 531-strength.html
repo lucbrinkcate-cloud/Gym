@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="5/3/1">
+<meta name="theme-color" content="#0a0a0a">
+<title>5/3/1 Strength Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+:root {
+  --bg:#0a0a0a; --s1:#111; --s2:#1a1a1a; --s3:#222; --border:#2c2c2c;
+  --text:#f0ece4; --muted:#555; --dim:#777;
+  --bench:#3a8fff; --squat:#ff5c00; --dead:#c040ff;
+  --w1:#4caf50; --w2:#ffc107; --w3:#ff7043; --w4:#ef5350; --w5:#f5c842;
+}
+body { background:var(--bg); color:var(--text); font-family:'Barlow',sans-serif; min-height:100vh; max-width:520px; margin:0 auto; padding-bottom:80px; }
+
+/* ── HEADER ── */
+header { background:var(--s1); border-bottom:1px solid var(--border); padding:14px 16px 0; position:sticky; top:0; z-index:200; }
+.header-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+h1 { font-family:'Bebas Neue',sans-serif; font-size:1.9rem; letter-spacing:0.05em; line-height:1; }
+h1 span { color:var(--bench); }
+.cycle-badge { background:var(--s3); border:1px solid var(--border); border-radius:6px; font-size:0.7rem; font-weight:700; letter-spacing:0.1em; padding:4px 10px; text-transform:uppercase; color:var(--dim); cursor:pointer; }
+
+/* ── PR INPUTS ── */
+.pr-inputs { display:grid; grid-template-columns:1fr 1fr 1fr; gap:7px; margin-bottom:11px; }
+.pr-card { background:var(--s2); border:1px solid var(--border); border-radius:8px; padding:7px 10px; }
+.pr-card-label { font-size:0.63rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; margin-bottom:2px; }
+.pr-card[data-lift="bench"] .pr-card-label{color:var(--bench);}
+.pr-card[data-lift="squat"] .pr-card-label{color:var(--squat);}
+.pr-card[data-lift="dead"]  .pr-card-label{color:var(--dead);}
+.pr-input-row { display:flex; align-items:baseline; gap:3px; }
+.pr-input-row input { background:transparent; border:none; color:var(--text); font-family:'Bebas Neue',sans-serif; font-size:1.55rem; letter-spacing:0.03em; outline:none; width:100%; -moz-appearance:textfield; }
+.pr-input-row input::-webkit-outer-spin-button,.pr-input-row input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.pr-unit { color:var(--muted); font-size:0.72rem; font-weight:600; }
+.tm-label { font-size:0.62rem; color:var(--muted); margin-top:1px; }
+
+/* ── DAY STRIP ── */
+.day-strip { display:flex; border-top:1px solid var(--border); }
+.day-btn { flex:1; background:transparent; border:none; border-bottom:3px solid transparent; color:var(--muted); cursor:pointer; font-family:'Barlow',sans-serif; font-size:0.68rem; font-weight:700; letter-spacing:0.06em; padding:9px 4px 7px; text-align:center; text-transform:uppercase; transition:all 0.2s; line-height:1.3; }
+.day-btn .day-sub { font-size:0.58rem; font-weight:500; display:block; }
+.day-btn.active.squat{color:var(--squat);border-bottom-color:var(--squat);}
+.day-btn.active.bench{color:var(--bench);border-bottom-color:var(--bench);}
+.day-btn.active.dead {color:var(--dead); border-bottom-color:var(--dead);}
+
+/* ── WEEK NAV ── */
+.week-nav { display:flex; gap:5px; padding:12px 16px 0; }
+.week-btn { flex:1; background:var(--s2); border:1px solid var(--border); border-radius:6px; color:var(--muted); cursor:pointer; font-family:'Barlow',sans-serif; font-size:0.63rem; font-weight:700; letter-spacing:0.05em; padding:7px 2px; text-align:center; text-transform:uppercase; transition:all 0.2s; }
+.week-btn small { display:block; font-size:0.58rem; font-weight:500; margin-top:1px; opacity:0.7; }
+.week-btn.active { border-color:transparent; color:#000; font-weight:800; }
+.week-btn[data-w="0"].active{background:var(--w1);} .week-btn[data-w="1"].active{background:var(--w2);}
+.week-btn[data-w="2"].active{background:var(--w3);} .week-btn[data-w="3"].active{background:var(--w4);}
+.week-btn[data-w="4"].active{background:var(--w5);}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:520px; background:var(--s1); border-top:1px solid var(--border); display:flex; z-index:300; }
+.bnav-btn { flex:1; background:transparent; border:none; color:var(--muted); cursor:pointer; font-family:'Barlow',sans-serif; font-size:0.65rem; font-weight:700; letter-spacing:0.06em; padding:12px 4px 10px; text-align:center; text-transform:uppercase; transition:all 0.2s; }
+.bnav-btn .bnav-icon { font-size:1.1rem; display:block; margin-bottom:2px; }
+.bnav-btn.active { color:var(--bench); }
+
+/* ── MAIN / PAGE ── */
+.main { padding:13px 16px; }
+.page { display:none; }
+.page.active { display:block; }
+
+/* ── CARDS ── */
+.schedule-strip { display:grid; grid-template-columns:1fr 1fr 1fr; gap:7px; margin-bottom:12px; }
+.sched-day { background:var(--s1); border:1px solid var(--border); border-radius:8px; padding:9px 8px; text-align:center; }
+.sched-label { font-size:0.6rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+.sched-lift { font-family:'Bebas Neue',sans-serif; font-size:0.95rem; letter-spacing:0.04em; }
+.sched-lift.bench{color:var(--bench);} .sched-lift.squat{color:var(--squat);} .sched-lift.dead{color:var(--dead);}
+
+.tm-strip { display:grid; grid-template-columns:1fr 1fr 1fr; gap:7px; margin-bottom:12px; }
+.tm-card { background:var(--s1); border:1px solid var(--border); border-radius:8px; padding:9px 10px; text-align:center; }
+.tm-card-label { font-size:0.6rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:3px; }
+.tm-card-val { font-family:'Bebas Neue',sans-serif; font-size:1.35rem; letter-spacing:0.04em; }
+.tm-card.bench .tm-card-val{color:var(--bench);} .tm-card.squat .tm-card-val{color:var(--squat);} .tm-card.dead .tm-card-val{color:var(--dead);}
+
+.today-card { background:var(--s1); border:1px solid var(--border); border-radius:10px; padding:13px 15px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; }
+.today-title { font-family:'Bebas Neue',sans-serif; font-size:1.45rem; letter-spacing:0.04em; line-height:1; }
+.today-title.bench{color:var(--bench);} .today-title.squat{color:var(--squat);} .today-title.dead{color:var(--dead);}
+.today-sub { font-size:0.7rem; color:var(--dim); margin-top:3px; }
+.today-label { font-size:0.6rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
+.today-right { text-align:right; }
+.today-wname { font-family:'Bebas Neue',sans-serif; font-size:0.95rem; }
+.today-wsub { font-size:0.63rem; color:var(--muted); }
+
+.week-header { background:var(--s1); border:1px solid var(--border); border-radius:10px; padding:13px 15px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; }
+.week-title { font-family:'Bebas Neue',sans-serif; font-size:1.45rem; letter-spacing:0.04em; line-height:1; }
+.week-title.w0{color:var(--w1);} .week-title.w1{color:var(--w2);} .week-title.w2{color:var(--w3);} .week-title.w3{color:var(--w4);} .week-title.w4{color:var(--w5);}
+.week-scheme { text-align:right; font-size:0.75rem; color:var(--dim); line-height:1.6; }
+.week-scheme strong { color:var(--text); font-size:0.95rem; }
+
+/* ── SET CARDS ── */
+.sets-section { display:flex; flex-direction:column; gap:7px; margin-bottom:14px; }
+.set-card { background:var(--s1); border:1px solid var(--border); border-radius:10px; display:flex; flex-direction:column; overflow:hidden; }
+.set-card-main { display:flex; align-items:center; }
+.set-card.amrap.bench{border-color:var(--bench);} .set-card.amrap.squat{border-color:var(--squat);} .set-card.amrap.dead{border-color:var(--dead);}
+.set-card.pr-set{border-color:var(--w5);border-width:2px;}
+.set-index { background:var(--s2); border-right:1px solid var(--border); color:var(--muted); font-family:'Bebas Neue',sans-serif; font-size:0.85rem; min-width:34px; padding:15px 0; text-align:center; align-self:stretch; display:flex; align-items:center; justify-content:center; }
+.set-body { flex:1; padding:11px 13px; }
+.set-weight-row { display:flex; align-items:baseline; gap:5px; margin-bottom:3px; }
+.set-weight { font-family:'Bebas Neue',sans-serif; font-size:1.9rem; letter-spacing:0.03em; line-height:1; }
+.lift-bench .set-weight{color:var(--bench);} .lift-squat .set-weight{color:var(--squat);} .lift-dead .set-weight{color:var(--dead);}
+.set-card.pr-set .set-weight{color:var(--w5)!important;}
+.pr-crown { font-size:1.2rem; animation:bounce 1s ease-in-out infinite alternate; }
+@keyframes bounce{from{transform:translateY(0);}to{transform:translateY(-4px);}}
+.set-unit { color:var(--muted); font-size:0.75rem; font-weight:600; }
+.set-meta { display:flex; align-items:center; gap:7px; font-size:0.75rem; color:var(--dim); flex-wrap:wrap; }
+.set-reps { font-weight:600; color:var(--text); }
+.tag { border-radius:4px; font-size:0.62rem; font-weight:700; letter-spacing:0.1em; padding:2px 6px; text-transform:uppercase; }
+.tag-amrap { background:rgba(255,255,255,0.07); color:var(--text); }
+.tag-pr    { background:rgba(245,200,66,0.15);   color:var(--w5); }
+.set-pct { margin-left:auto; font-size:0.75rem; color:var(--muted); }
+.pct-bar-wrap { background:var(--s3); border-radius:2px; height:3px; margin-top:8px; }
+.pct-bar { height:100%; border-radius:2px; transition:width 0.4s; }
+.lift-bench .pct-bar{background:var(--bench);} .lift-squat .pct-bar{background:var(--squat);} .lift-dead .pct-bar{background:var(--dead);}
+.set-card.pr-set .pct-bar{background:var(--w5);}
+
+/* ── AMRAP LOGGER ── */
+.amrap-logger { border-top:1px solid var(--border); padding:10px 13px; background:var(--s2); }
+.amrap-logger-label { font-size:0.62rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--dim); margin-bottom:8px; }
+.rep-btns { display:flex; gap:5px; flex-wrap:wrap; }
+.rep-btn { background:var(--s3); border:1px solid var(--border); border-radius:6px; color:var(--dim); cursor:pointer; font-family:'Bebas Neue',sans-serif; font-size:1rem; min-width:36px; padding:5px 6px; text-align:center; transition:all 0.15s; }
+.rep-btn:hover,.rep-btn.selected { color:#000; font-weight:900; }
+.rep-btn.selected.bench { background:var(--bench); border-color:var(--bench); }
+.rep-btn.selected.squat { background:var(--squat); border-color:var(--squat); }
+.rep-btn.selected.dead  { background:var(--dead);  border-color:var(--dead); }
+.e1rm-result { margin-top:8px; font-size:0.75rem; color:var(--dim); }
+.e1rm-result strong { font-family:'Bebas Neue',sans-serif; font-size:1.1rem; letter-spacing:0.04em; }
+.log-save-btn { margin-top:8px; background:var(--s3); border:1px solid var(--border); border-radius:6px; color:var(--text); cursor:pointer; font-family:'Barlow',sans-serif; font-size:0.72rem; font-weight:700; padding:6px 14px; transition:all 0.15s; }
+.log-save-btn:hover { background:var(--bench); border-color:var(--bench); color:#fff; }
+.log-saved-msg { margin-top:6px; font-size:0.7rem; color:var(--w1); font-weight:600; }
+
+/* ── WARMUP ── */
+.warmup-card { background:var(--s1); border:1px solid rgba(58,111,255,0.3); border-left:3px solid #3a6fff; border-radius:10px; padding:13px 15px; margin-bottom:14px; }
+.warmup-title { font-family:'Bebas Neue',sans-serif; font-size:0.88rem; letter-spacing:0.08em; color:#3a6fff; margin-bottom:9px; }
+.warmup-steps { display:flex; flex-wrap:wrap; gap:5px; }
+.warmup-step { background:var(--s2); border:1px solid var(--border); border-radius:6px; padding:4px 9px; font-family:'Bebas Neue',sans-serif; font-size:0.92rem; color:var(--text); }
+.warmup-step.last { border-color:var(--w5); color:var(--w5); background:rgba(245,200,66,0.08); }
+
+/* ── BANNERS ── */
+.banner { border-radius:10px; padding:13px 15px; margin-bottom:12px; font-size:0.8rem; line-height:1.7; color:var(--dim); }
+.banner.gold { background:rgba(245,200,66,0.07); border:1px solid rgba(245,200,66,0.25); }
+.banner.red  { background:rgba(239,83,80,0.07);  border:1px solid rgba(239,83,80,0.2); }
+.banner.blue { background:rgba(58,143,255,0.07); border:1px solid rgba(58,143,255,0.2); }
+.banner.green{ background:rgba(76,175,80,0.07);  border:1px solid rgba(76,175,80,0.2); }
+.banner strong { color:var(--text); }
+
+/* ── SECTION HEADER ── */
+.section-header { display:flex; align-items:center; gap:8px; margin-bottom:10px; margin-top:4px; }
+.section-title { font-family:'Bebas Neue',sans-serif; font-size:1rem; letter-spacing:0.06em; color:var(--dim); }
+.section-divider { flex:1; height:1px; background:var(--border); }
+
+/* ── ACCESSORY CARDS ── */
+.acc-card { background:var(--s1); border:1px solid var(--border); border-radius:10px; margin-bottom:10px; overflow:hidden; }
+.acc-card-head { display:flex; align-items:center; justify-content:space-between; padding:11px 14px 9px; border-bottom:1px solid var(--border); border-left:3px solid; }
+.acc-card.push .acc-card-head{border-left-color:#ff8c42;} .acc-card.pull .acc-card-head{border-left-color:#3ddc84;}
+.acc-card.core .acc-card-head{border-left-color:#ff5c88;} .acc-card.legs .acc-card-head{border-left-color:#a78bfa;}
+.acc-name { font-weight:700; font-size:0.88rem; margin-bottom:2px; }
+.acc-tip  { font-size:0.68rem; color:var(--dim); line-height:1.4; }
+.acc-type-badge { font-size:0.6rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; padding:2px 7px; border-radius:10px; white-space:nowrap; }
+.acc-card.push .acc-type-badge{background:rgba(255,140,66,0.12);color:#ff8c42;}
+.acc-card.pull .acc-type-badge{background:rgba(61,220,132,0.12);color:#3ddc84;}
+.acc-card.core .acc-type-badge{background:rgba(255,92,136,0.12);color:#ff5c88;}
+.acc-card.legs .acc-type-badge{background:rgba(167,139,250,0.12);color:#a78bfa;}
+.acc-card-body { padding:11px 14px; }
+.acc-max-row { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.acc-max-label { font-size:0.62rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
+.acc-max-wrap { display:flex; align-items:baseline; gap:3px; background:var(--s2); border:1px solid var(--border); border-radius:6px; padding:4px 9px; flex:1; }
+.acc-max-wrap input { background:transparent; border:none; color:var(--text); font-family:'Bebas Neue',sans-serif; font-size:1.2rem; letter-spacing:0.03em; outline:none; width:100%; -moz-appearance:textfield; }
+.acc-max-wrap input::-webkit-outer-spin-button,.acc-max-wrap input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.acc-max-unit { color:var(--muted); font-size:0.68rem; font-weight:600; }
+.acc-suggest { font-size:0.62rem; color:var(--muted); white-space:nowrap; cursor:pointer; border:1px dashed var(--border); border-radius:5px; padding:3px 8px; transition:all 0.15s; }
+.acc-suggest:hover { border-color:var(--dim); color:var(--dim); }
+.acc-sets-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.acc-set-tile { background:var(--s2); border:1px solid var(--border); border-radius:8px; padding:9px 8px; text-align:center; }
+.acc-set-num { font-size:0.58rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+.acc-set-weight { font-family:'Bebas Neue',sans-serif; font-size:1.3rem; letter-spacing:0.03em; color:var(--text); }
+.acc-set-reps { font-size:0.68rem; color:var(--dim); margin-top:2px; }
+.acc-set-pct { font-size:0.58rem; color:var(--muted); margin-top:1px; }
+
+/* ── HISTORY PAGE ── */
+.hist-lift-tabs { display:flex; gap:6px; margin-bottom:16px; }
+.hist-tab { flex:1; background:var(--s2); border:1px solid var(--border); border-radius:8px; color:var(--muted); cursor:pointer; font-family:'Barlow',sans-serif; font-size:0.72rem; font-weight:700; letter-spacing:0.06em; padding:8px 4px; text-align:center; text-transform:uppercase; transition:all 0.2s; }
+.hist-tab.active.bench{background:rgba(58,143,255,0.15);border-color:var(--bench);color:var(--bench);}
+.hist-tab.active.squat{background:rgba(255,92,0,0.15);border-color:var(--squat);color:var(--squat);}
+.hist-tab.active.dead {background:rgba(192,64,255,0.15);border-color:var(--dead);color:var(--dead);}
+
+.stat-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:7px; margin-bottom:16px; }
+.stat-tile { background:var(--s1); border:1px solid var(--border); border-radius:8px; padding:10px; text-align:center; }
+.stat-tile-label { font-size:0.6rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+.stat-tile-val { font-family:'Bebas Neue',sans-serif; font-size:1.5rem; letter-spacing:0.03em; }
+.stat-tile-sub { font-size:0.6rem; color:var(--muted); margin-top:2px; }
+
+/* ── CHART ── */
+.chart-card { background:var(--s1); border:1px solid var(--border); border-radius:10px; padding:14px; margin-bottom:16px; }
+.chart-title { font-family:'Bebas Neue',sans-serif; font-size:0.9rem; letter-spacing:0.08em; color:var(--dim); margin-bottom:12px; }
+.chart-wrap { position:relative; height:120px; }
+canvas.hist-chart { width:100%!important; height:120px!important; }
+.chart-empty { font-size:0.78rem; color:var(--muted); text-align:center; padding:30px 0; }
+
+/* ── HISTORY ENTRIES ── */
+.hist-entry { background:var(--s1); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; }
+.hist-entry-left {}
+.hist-entry-date { font-size:0.65rem; color:var(--muted); margin-bottom:3px; }
+.hist-entry-week { font-size:0.72rem; font-weight:600; color:var(--dim); }
+.hist-entry-right { text-align:right; }
+.hist-entry-weight { font-family:'Bebas Neue',sans-serif; font-size:1.35rem; letter-spacing:0.03em; }
+.hist-entry-reps { font-size:0.68rem; color:var(--dim); margin-top:1px; }
+.hist-entry-e1rm { font-size:0.68rem; margin-top:2px; font-weight:600; }
+
+.hist-empty { text-align:center; padding:40px 20px; color:var(--muted); font-size:0.85rem; line-height:1.7; }
+.hist-empty .big { font-family:'Bebas Neue',sans-serif; font-size:3rem; display:block; margin-bottom:8px; opacity:0.3; }
+
+.clear-btn { background:transparent; border:1px solid rgba(239,83,80,0.3); border-radius:6px; color:rgba(239,83,80,0.6); cursor:pointer; font-family:'Barlow',sans-serif; font-size:0.7rem; font-weight:600; padding:6px 12px; transition:all 0.2s; }
+.clear-btn:hover { background:rgba(239,83,80,0.1); color:var(--w4); border-color:var(--w4); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <h1>5/3/1 <span>Strength</span></h1>
+    <div class="cycle-badge" id="cycleBadge">Cyclus 1 · 5 weken</div>
+  </div>
+  <div class="pr-inputs">
+    <div class="pr-card" data-lift="bench">
+      <div class="pr-card-label">🏋️ Bench</div>
+      <div class="pr-input-row"><input type="number" id="pr-bench" value="105" min="20" max="500" step="2.5" oninput="update()"><span class="pr-unit">kg</span></div>
+      <div class="tm-label">TM: <span id="tm-bench">—</span> kg</div>
+    </div>
+    <div class="pr-card" data-lift="squat">
+      <div class="pr-card-label">🦵 Squat</div>
+      <div class="pr-input-row"><input type="number" id="pr-squat" value="120" min="20" max="500" step="2.5" oninput="update()"><span class="pr-unit">kg</span></div>
+      <div class="tm-label">TM: <span id="tm-squat">—</span> kg</div>
+    </div>
+    <div class="pr-card" data-lift="dead">
+      <div class="pr-card-label">⚡ Deadlift</div>
+      <div class="pr-input-row"><input type="number" id="pr-dead" value="140" min="20" max="500" step="2.5" oninput="update()"><span class="pr-unit">kg</span></div>
+      <div class="tm-label">TM: <span id="tm-dead">—</span> kg</div>
+    </div>
+  </div>
+  <div class="day-strip" id="dayStrip" style="display:flex">
+    <button class="day-btn squat active" onclick="switchDay(0,this)">Maandag<span class="day-sub">🦵 Squat</span></button>
+    <button class="day-btn bench" onclick="switchDay(1,this)">Woensdag<span class="day-sub">🏋️ Bench</span></button>
+    <button class="day-btn dead" onclick="switchDay(2,this)">Vrijdag<span class="day-sub">⚡ Deadlift</span></button>
+  </div>
+</header>
+
+<div class="week-nav" id="weekNav">
+  <button class="week-btn active" data-w="0" onclick="switchWeek(0,this)">W1<small>3×5</small></button>
+  <button class="week-btn" data-w="1" onclick="switchWeek(1,this)">W2<small>3×3</small></button>
+  <button class="week-btn" data-w="2" onclick="switchWeek(2,this)">W3<small>5/3/1</small></button>
+  <button class="week-btn" data-w="3" onclick="switchWeek(3,this)">W4<small>Deload</small></button>
+  <button class="week-btn" data-w="4" onclick="switchWeek(4,this)">W5<small>🏆 PR</small></button>
+</div>
+
+<!-- TRAINING PAGE -->
+<div class="main page active" id="page-training"></div>
+
+<!-- HISTORY PAGE -->
+<div class="main page" id="page-history">
+  <div class="hist-lift-tabs">
+    <button class="hist-tab bench active" onclick="switchHistLift('bench',this)">🏋️ Bench</button>
+    <button class="hist-tab squat" onclick="switchHistLift('squat',this)">🦵 Squat</button>
+    <button class="hist-tab dead"  onclick="switchHistLift('dead',this)">⚡ Deadlift</button>
+  </div>
+  <div id="histStats"></div>
+  <div class="chart-card">
+    <div class="chart-title">📈 GESCHATTE 1RM OVER TIJD (EPLEY)</div>
+    <div class="chart-wrap"><canvas id="histChart"></canvas></div>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+    <div class="section-title" style="font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.06em;color:var(--dim)">Alle Sessies</div>
+    <button class="clear-btn" onclick="clearHistory()">Wis geschiedenis</button>
+  </div>
+  <div id="histEntries"></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="bnav-btn active" id="bnav-training" onclick="switchPage('training',this)">
+    <span class="bnav-icon">🏋️</span>Training
+  </button>
+  <button class="bnav-btn" id="bnav-history" onclick="switchPage('history',this)">
+    <span class="bnav-icon">📊</span>Geschiedenis
+  </button>
+</div>
+
+<script>
+// ── DATA ──
+const DAY_LIFTS  = ['squat','bench','dead'];
+const DAY_LABELS = ['Maandag','Woensdag','Vrijdag'];
+const LIFT_NAME  = { bench:'Bench Press', squat:'Squat', dead:'Deadlift' };
+const LIFT_EMOJI = { bench:'🏋️', squat:'🦵', dead:'⚡' };
+const LIFT_COLOR = { bench:'#3a8fff', squat:'#ff5c00', dead:'#c040ff' };
+const WEEK_NAMES = ['W1','W2','W3','W4','W5'];
+
+const WEEKS = [
+  { name:'Volume Week',      scheme:'3×5',    wc:'w0', note:'Laatste set AMRAP — doe zo veel reps als je kunt.',
+    sets:[{pct:.65,reps:5},{pct:.75,reps:5},{pct:.85,reps:5,amrap:true}] },
+  { name:'Intensiteit Week', scheme:'3×3',    wc:'w1', note:'Laatste set AMRAP — hier groeit je kracht het snelst.',
+    sets:[{pct:.70,reps:3},{pct:.80,reps:3},{pct:.90,reps:3,amrap:true}] },
+  { name:'Piek Week',        scheme:'5/3/1+', wc:'w2', note:'Zwaarste week. Laatste set all-out.',
+    sets:[{pct:.75,reps:5},{pct:.85,reps:3},{pct:.95,reps:1,amrap:true}] },
+  { name:'Deload Week',      scheme:'Licht',  wc:'w3', deload:true, note:'',
+    sets:[{pct:.40,reps:5},{pct:.50,reps:5},{pct:.60,reps:5}] },
+  { name:'PR Week',          scheme:'1RM',    wc:'w4', prWeek:true, note:'',
+    sets:[{pct:.50,reps:5},{pct:.65,reps:3},{pct:.80,reps:1},{pct:.90,reps:1},{pct:.98,reps:1},{isPRAttempt:true,reps:1,isPR:true}] },
+];
+
+const ACC = {
+  bench:[
+    {id:'incline', name:'Incline DB Press',      tip:'Borst volume — aanvulling op flat bench', type:'push', suggestPct:0.45, sets:[{pct:.60,reps:10},{pct:.70,reps:10},{pct:.80,reps:8}]},
+    {id:'row',     name:'Barbell Row',             tip:'Upper back kracht voor een stabiele bench', type:'pull', suggestPct:0.55, sets:[{pct:.60,reps:10},{pct:.70,reps:10},{pct:.80,reps:8}]},
+    {id:'tricep',  name:'Tricep Pushdown',         tip:'Slotextensie — vaak de zwakste schakel', type:'push', suggestPct:0.25, sets:[{pct:.60,reps:12},{pct:.70,reps:12},{pct:.80,reps:10}]},
+  ],
+  squat:[
+    {id:'rdl',     name:'Romanian Deadlift',       tip:'Hamstrings en glutes — directe squat support', type:'legs', suggestPct:0.50, sets:[{pct:.60,reps:10},{pct:.70,reps:10},{pct:.80,reps:8}]},
+    {id:'lunge',   name:'Lunges / Leg Press',      tip:'Unilaterale quad kracht', type:'legs', suggestPct:0.35, sets:[{pct:.60,reps:10},{pct:.70,reps:10},{pct:.75,reps:10}]},
+    {id:'ab',      name:'Ab Wheel / Leg Raise',    tip:'Core stabiliteit voor squat diepte', type:'core', suggestPct:0.20, sets:[{pct:.60,reps:12},{pct:.70,reps:12},{pct:.80,reps:10}]},
+  ],
+  dead:[
+    {id:'pullup',   name:'Pull-ups / Lat Pulldown', tip:'Lat kracht voor de lockout fase', type:'pull', suggestPct:0.40, sets:[{pct:.60,reps:10},{pct:.70,reps:10},{pct:.80,reps:8}]},
+    {id:'backext',  name:'Back Extensions',         tip:'Lower back en hamstring versterking', type:'legs', suggestPct:0.30, sets:[{pct:.60,reps:12},{pct:.70,reps:12},{pct:.80,reps:10}]},
+    {id:'facepull', name:'Face Pulls',               tip:'Schouderbalans en upper back gezondheid', type:'pull', suggestPct:0.18, sets:[{pct:.60,reps:15},{pct:.70,reps:15},{pct:.80,reps:12}]},
+  ],
+};
+
+// ── STATE ──
+const r25 = v => Math.round(v/2.5)*2.5;
+const fmt = kg => kg%1===0?kg.toFixed(0):kg.toFixed(1);
+const getPR  = l => parseFloat(document.getElementById('pr-'+l).value)||100;
+const getTM  = l => r25(getPR(l)*0.9);
+const getLift = () => DAY_LIFTS[currentDay];
+const epley  = (w,r) => r===1 ? w : Math.round(w*(1+r/30)*10)/10;
+
+let currentDay = 0;
+let currentWeek = 0;
+let currentPage = 'training';
+let histLift = 'bench';
+let accMaxes = {};
+let selectedReps = {}; // key: lift_weekIdx -> reps
+let chartInstance = null;
+
+// ── LOCALSTORAGE ──
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem('531_state')||'{}');
+    if (s.bench) document.getElementById('pr-bench').value = s.bench;
+    if (s.squat) document.getElementById('pr-squat').value = s.squat;
+    if (s.dead)  document.getElementById('pr-dead').value  = s.dead;
+    if (s.accMaxes) accMaxes = s.accMaxes;
+    if (s.selectedReps) selectedReps = s.selectedReps;
+  } catch(e){}
+}
+function saveState() {
+  localStorage.setItem('531_state', JSON.stringify({
+    bench: getPR('bench'), squat: getPR('squat'), dead: getPR('dead'),
+    accMaxes, selectedReps
+  }));
+}
+
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem('531_history')||'[]'); }
+  catch(e){ return []; }
+}
+function saveHistory(h) { localStorage.setItem('531_history',JSON.stringify(h)); }
+
+function logEntry(lift, weekIdx, weightKg, reps) {
+  const h = getHistory();
+  const e1rm = epley(weightKg, reps);
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'});
+  h.push({ date:dateStr, ts:Date.now(), lift, weekName: WEEKS[weekIdx].name, weightKg, reps, e1rm });
+  saveHistory(h);
+}
+
+function clearHistory() {
+  if(!confirm('Weet je zeker dat je alle geschiedenis wilt wissen?')) return;
+  localStorage.removeItem('531_history');
+  renderHistory();
+}
+
+// ── MAIN UPDATE ──
+function update() {
+  ['bench','squat','dead'].forEach(l => {
+    document.getElementById('tm-'+l).textContent = fmt(getTM(l));
+  });
+  saveState();
+  render();
+}
+
+function getAccMax(lift, accId, suggestPct) {
+  const key = lift+'_'+accId;
+  return accMaxes[key]!==undefined ? accMaxes[key] : r25(getPR(lift)*suggestPct);
+}
+function setAccMax(lift, accId, val) {
+  accMaxes[lift+'_'+accId] = parseFloat(val)||0;
+  saveState();
+  render();
+}
+function applyAccSuggest(lift, accId, suggestPct, inputId) {
+  const sug = r25(getPR(lift)*suggestPct);
+  accMaxes[lift+'_'+accId] = sug;
+  document.getElementById(inputId).value = sug;
+  saveState();
+  render();
+}
+
+// ── SELECT REPS (AMRAP LOGGER) ──
+function selectReps(lift, weekIdx, weightKg, reps, elId) {
+  const key = lift+'_'+weekIdx;
+  selectedReps[key] = reps;
+  saveState();
+
+  // update e1rm display
+  const e1rm = epley(weightKg, reps);
+  const el = document.getElementById(elId);
+  if(el) {
+    el.innerHTML = `Geschatte 1RM: <strong style="color:${LIFT_COLOR[lift]}">${fmt(e1rm)} kg</strong>`;
+  }
+  // update all rep buttons
+  document.querySelectorAll(`.rep-btn[data-key="${key}"]`).forEach(b => {
+    b.classList.toggle('selected', parseInt(b.dataset.reps)===reps);
+    b.classList.toggle(lift, parseInt(b.dataset.reps)===reps);
+  });
+  // show save button
+  const saveBtn = document.getElementById('save-btn-'+key);
+  if(saveBtn) saveBtn.style.display='inline-block';
+}
+
+function saveLog(lift, weekIdx, weightKg) {
+  const key = lift+'_'+weekIdx;
+  const reps = selectedReps[key];
+  if(!reps) return;
+  logEntry(lift, weekIdx, weightKg, reps);
+  const savedMsg = document.getElementById('saved-msg-'+key);
+  if(savedMsg) { savedMsg.style.display='block'; setTimeout(()=>savedMsg.style.display='none',2000); }
+}
+
+// ── RENDER TRAINING ──
+function render() {
+  const lift = getLift();
+  const week = WEEKS[currentWeek];
+  const tm   = getTM(lift);
+  let html   = '';
+
+  // Schedule
+  html += `<div class="schedule-strip">${DAY_LIFTS.map((l,i)=>`
+    <div class="sched-day">
+      <div class="sched-label">${DAY_LABELS[i]}</div>
+      <div class="sched-lift ${l}">${LIFT_EMOJI[l]} ${LIFT_NAME[l]}</div>
+    </div>`).join('')}</div>`;
+
+  // TM strip
+  html += `<div class="tm-strip">${['bench','squat','dead'].map(l=>`
+    <div class="tm-card ${l}">
+      <div class="tm-card-label">TM ${LIFT_NAME[l].split(' ')[0]}</div>
+      <div class="tm-card-val">${fmt(getTM(l))}</div>
+      <div style="font-size:.58rem;color:var(--muted)">kg (90% PR)</div>
+    </div>`).join('')}</div>`;
+
+  // Today card
+  html += `<div class="today-card">
+    <div>
+      <div class="today-label">${DAY_LABELS[currentDay]}</div>
+      <div class="today-title ${lift}">${LIFT_EMOJI[lift]} ${LIFT_NAME[lift]}</div>
+      <div class="today-sub">TM: ${fmt(tm)} kg · PR: ${fmt(getPR(lift))} kg</div>
+    </div>
+    <div class="today-right">
+      <div class="today-wname">${week.scheme}</div>
+      <div class="today-wsub">${week.name}</div>
+    </div>
+  </div>`;
+
+  // Banners
+  if (week.prWeek) {
+    html += `<div class="banner gold"><strong>🏆 PR Poging Week</strong><br>
+      ✅ Goed geslapen &nbsp; ✅ Gegeten &nbsp; ✅ Spotter &nbsp; ✅ 5+ min rust<br>
+      <small>Na de test: update PR hierboven → cyclus 2 start automatisch.</small></div>`;
+    const wSteps = [
+      {kg:20,reps:10},{kg:r25(getPR(lift)*.40),reps:5},{kg:r25(getPR(lift)*.60),reps:3},
+      {kg:r25(getPR(lift)*.75),reps:2},{kg:r25(getPR(lift)*.87),reps:1},{kg:getPR(lift),reps:1},
+    ];
+    html += `<div class="warmup-card">
+      <div class="warmup-title">🔥 WARMING-UP PROTOCOL</div>
+      <div class="warmup-steps">
+        ${wSteps.map(s=>`<div class="warmup-step">${fmt(s.kg)} kg × ${s.reps}</div>`).join('')}
+        <div class="warmup-step last">→ ${fmt(r25(getPR(lift)+5))} kg PR</div>
+      </div>
+    </div>`;
+  }
+  if (week.deload) {
+    html += `<div class="banner red"><strong>🔄 Deload — herstel is de training</strong><br>
+      Nooit tot falen. Daarna TM verhogen: <strong>+2,5 kg</strong> Bench · <strong>+5 kg</strong> Squat & Deadlift</div>`;
+  }
+
+  // Week header
+  html += `<div class="week-header">
+    <div>
+      <div class="week-title ${week.wc}">${week.name}</div>
+      <div style="font-size:.7rem;color:var(--dim);margin-top:2px">${LIFT_EMOJI[lift]} ${LIFT_NAME[lift]}</div>
+    </div>
+    <div class="week-scheme"><strong>${week.scheme}</strong></div>
+  </div>`;
+
+  // Sets
+  const prTarget = r25(getPR(lift)+5);
+  html += `<div class="sets-section lift-${lift}">`;
+  week.sets.forEach((s,i) => {
+    const kg      = s.isPRAttempt ? prTarget : r25(tm*s.pct);
+    const pctNum  = s.isPRAttempt ? Math.round((prTarget/getPR(lift))*100) : Math.round(s.pct*100);
+    const pctLabel= s.isPRAttempt ? `${pctNum}% van PR` : `${pctNum}% TM`;
+    const amrapCls= s.amrap ? `amrap ${lift}` : '';
+    const prCls   = s.isPR  ? 'pr-set' : '';
+    const logKey  = lift+'_'+currentWeek;
+    const savedR  = selectedReps[logKey];
+
+    html += `<div class="set-card ${amrapCls} ${prCls}">
+      <div class="set-card-main">
+        <div class="set-index">S${i+1}</div>
+        <div class="set-body">
+          <div class="set-weight-row">
+            <span class="set-weight">${fmt(kg)}</span>
+            <span class="set-unit">kg</span>
+            ${s.isPR?'<span class="pr-crown">🏆</span>':''}
+          </div>
+          <div class="set-meta">
+            <span class="set-reps">${s.reps}${s.amrap?'+':''} rep${s.reps>1?'s':''}</span>
+            ${s.amrap?'<span class="tag tag-amrap">AMRAP</span>':''}
+            ${s.isPR?'<span class="tag tag-pr">PR POGING</span>':''}
+            <span class="set-pct">${pctLabel}</span>
+          </div>
+          <div class="pct-bar-wrap"><div class="pct-bar" style="width:${Math.min(pctNum,100)}%"></div></div>
+        </div>
+      </div>`;
+
+    // AMRAP logger
+    if (s.amrap && !week.deload) {
+      const repOptions = [1,2,3,4,5,6,7,8,9,10,12,15,20];
+      const e1rmId = `e1rm-${logKey}`;
+      const curE1rm = savedR ? `Geschatte 1RM: <strong style="color:${LIFT_COLOR[lift]}">${fmt(epley(kg,savedR))} kg</strong>` : '';
+      html += `<div class="amrap-logger">
+        <div class="amrap-logger-label">📝 Log je AMRAP reps</div>
+        <div class="rep-btns">
+          ${repOptions.map(r=>`
+            <button class="rep-btn${savedR===r?' selected '+lift:''}" data-key="${logKey}" data-reps="${r}"
+              onclick="selectReps('${lift}',${currentWeek},${kg},${r},'${e1rmId}')">
+              ${r}
+            </button>`).join('')}
+        </div>
+        <div class="e1rm-result" id="${e1rmId}">${curE1rm}</div>
+        <button class="log-save-btn" id="save-btn-${logKey}" style="display:${savedR?'inline-block':'none'}"
+          onclick="saveLog('${lift}',${currentWeek},${kg})">
+          💾 Sla op in geschiedenis
+        </button>
+        <div class="log-saved-msg" id="saved-msg-${logKey}" style="display:none">✅ Opgeslagen!</div>
+      </div>`;
+    }
+
+    html += `</div>`;
+  });
+  html += '</div>';
+
+  if (!week.prWeek && !week.deload) {
+    html += `<div style="font-size:.72rem;color:var(--dim);margin:-2px 0 14px;padding-left:2px">💡 ${week.note}</div>`;
+  }
+
+  // Accessories
+  if (!week.prWeek) {
+    html += `<div class="section-header"><div class="section-title">Accessory Work</div><div class="section-divider"></div></div>`;
+    html += `<div class="banner green" style="margin-bottom:12px"><strong>ℹ️ Hoe werkt dit?</strong><br>Vul je 1RM in voor elke accessory. Geen idee? Tik op <em>"Stel voor"</em>.</div>`;
+    ACC[lift].forEach(a => {
+      const inputId = `acc-${lift}-${a.id}`;
+      const curMax  = getAccMax(lift, a.id, a.suggestPct);
+      const suggested = r25(getPR(lift)*a.suggestPct);
+      html += `<div class="acc-card ${a.type}">
+        <div class="acc-card-head">
+          <div><div class="acc-name">${a.name}</div><div class="acc-tip">${a.tip}</div></div>
+          <span class="acc-type-badge">${a.type}</span>
+        </div>
+        <div class="acc-card-body">
+          <div class="acc-max-row">
+            <span class="acc-max-label">Jouw 1RM</span>
+            <div class="acc-max-wrap">
+              <input type="number" id="${inputId}" value="${curMax}" min="1" max="500" step="2.5"
+                oninput="setAccMax('${lift}','${a.id}',this.value)">
+              <span class="acc-max-unit">kg</span>
+            </div>
+            <span class="acc-suggest" onclick="applyAccSuggest('${lift}','${a.id}',${a.suggestPct},'${inputId}')">
+              Stel voor<br><small style="font-size:.58rem">${fmt(suggested)} kg</small>
+            </span>
+          </div>
+          <div class="acc-sets-grid">
+            ${a.sets.map((s,i)=>{
+              const kg = r25(curMax*s.pct);
+              return `<div class="acc-set-tile">
+                <div class="acc-set-num">Set ${i+1}</div>
+                <div class="acc-set-weight">${fmt(kg)}</div>
+                <div class="acc-set-reps">${s.reps} reps</div>
+                <div class="acc-set-pct">${Math.round(s.pct*100)}% max</div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>`;
+    });
+  } else {
+    html += `<div class="banner blue"><strong>ℹ️ Geen accessoires op PR dag</strong><br>Focus 100% op de hoofdlift.</div>`;
+  }
+
+  document.getElementById('page-training').innerHTML = html;
+}
+
+// ── RENDER HISTORY ──
+function renderHistory() {
+  const history = getHistory();
+  const entries = history.filter(e => e.lift === histLift).reverse();
+  const liftColor = LIFT_COLOR[histLift];
+
+  // Stats
+  let statsHtml = '';
+  if (entries.length > 0) {
+    const maxE1rm = Math.max(...entries.map(e=>e.e1rm));
+    const lastE1rm = entries[0].e1rm;
+    const totalSessions = entries.length;
+    statsHtml = `<div class="stat-row">
+      <div class="stat-tile">
+        <div class="stat-tile-label">Sessies</div>
+        <div class="stat-tile-val" style="color:${liftColor}">${totalSessions}</div>
+        <div class="stat-tile-sub">gelogd</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-tile-label">Beste e1RM</div>
+        <div class="stat-tile-val" style="color:${liftColor}">${fmt(maxE1rm)}</div>
+        <div class="stat-tile-sub">kg ooit</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-tile-label">Laatste e1RM</div>
+        <div class="stat-tile-val" style="color:${liftColor}">${fmt(lastE1rm)}</div>
+        <div class="stat-tile-sub">kg recent</div>
+      </div>
+    </div>`;
+  }
+  document.getElementById('histStats').innerHTML = statsHtml;
+
+  // Chart
+  const canvas = document.getElementById('histChart');
+  const ctx = canvas.getContext('2d');
+
+  if (chartInstance) { chartInstance = null; }
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (entries.length >= 2) {
+    const data = [...entries].reverse(); // chronological
+    const vals = data.map(e => e.e1rm);
+    const labels = data.map((e,i) => `#${i+1}`);
+    const maxV = Math.max(...vals);
+    const minV = Math.min(...vals);
+    const pad = 24;
+    const W = canvas.offsetWidth || 400;
+    const H = 120;
+    canvas.width = W * window.devicePixelRatio;
+    canvas.height = H * window.devicePixelRatio;
+    ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+    const scaleY = v => H - pad - ((v - minV) / (maxV - minV || 1)) * (H - pad*2);
+    const scaleX = i => pad + (i / (vals.length-1)) * (W - pad*2);
+
+    // Grid lines
+    ctx.strokeStyle = '#2c2c2c';
+    ctx.lineWidth = 1;
+    [0, 0.5, 1].forEach(t => {
+      const y = pad + t * (H - pad*2);
+      ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W-pad, y); ctx.stroke();
+    });
+
+    // Area fill
+    ctx.beginPath();
+    ctx.moveTo(scaleX(0), H - pad);
+    vals.forEach((v,i) => ctx.lineTo(scaleX(i), scaleY(v)));
+    ctx.lineTo(scaleX(vals.length-1), H - pad);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, liftColor + '40');
+    grad.addColorStop(1, liftColor + '00');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Line
+    ctx.beginPath();
+    ctx.strokeStyle = liftColor;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    vals.forEach((v,i) => i===0 ? ctx.moveTo(scaleX(i), scaleY(v)) : ctx.lineTo(scaleX(i), scaleY(v)));
+    ctx.stroke();
+
+    // Dots
+    vals.forEach((v,i) => {
+      ctx.beginPath();
+      ctx.arc(scaleX(i), scaleY(v), 3.5, 0, Math.PI*2);
+      ctx.fillStyle = liftColor;
+      ctx.fill();
+    });
+
+    // Labels (first, last, max)
+    ctx.fillStyle = '#777';
+    ctx.font = `${11 * window.devicePixelRatio / window.devicePixelRatio}px Barlow`;
+    ctx.textAlign = 'center';
+    vals.forEach((v,i) => {
+      if (i===0 || i===vals.length-1 || v===maxV) {
+        ctx.fillStyle = v===maxV ? liftColor : '#666';
+        ctx.fillText(fmt(v), scaleX(i), scaleY(v) - 8);
+      }
+    });
+
+    document.querySelector('.chart-wrap').innerHTML = '';
+    document.querySelector('.chart-wrap').appendChild(canvas);
+  } else {
+    document.querySelector('.chart-wrap').innerHTML =
+      `<div class="chart-empty">Log minimaal 2 AMRAP sessies<br>om een grafiek te zien</div>`;
+  }
+
+  // Entry list
+  let entriesHtml = '';
+  if (entries.length === 0) {
+    entriesHtml = `<div class="hist-empty">
+      <span class="big">📊</span>
+      Nog geen sessies gelogd.<br>
+      Ga trainen, doe je AMRAP set en<br>tik op <strong>"Sla op in geschiedenis"</strong>.
+    </div>`;
+  } else {
+    entries.forEach(e => {
+      const liftEntry = e.lift;
+      const col = LIFT_COLOR[liftEntry];
+      entriesHtml += `<div class="hist-entry">
+        <div class="hist-entry-left">
+          <div class="hist-entry-date">${e.date}</div>
+          <div class="hist-entry-week">${e.weekName}</div>
+        </div>
+        <div class="hist-entry-right">
+          <div class="hist-entry-weight" style="color:${col}">${fmt(e.weightKg)} kg</div>
+          <div class="hist-entry-reps">${e.reps} reps</div>
+          <div class="hist-entry-e1rm" style="color:${col}">e1RM: ${fmt(e.e1rm)} kg</div>
+        </div>
+      </div>`;
+    });
+  }
+  document.getElementById('histEntries').innerHTML = entriesHtml;
+}
+
+// ── NAVIGATION ──
+function switchPage(page, btn) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.bnav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  const showTrainingControls = page === 'training';
+  document.getElementById('weekNav').style.display = showTrainingControls ? 'flex' : 'none';
+  document.getElementById('dayStrip').style.display = showTrainingControls ? 'flex' : 'none';
+
+  if (page === 'history') renderHistory();
+}
+
+function switchDay(idx, btn) {
+  currentDay = idx;
+  document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function switchWeek(idx, btn) {
+  currentWeek = idx;
+  document.querySelectorAll('.week-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function switchHistLift(lift, btn) {
+  histLift = lift;
+  document.querySelectorAll('.hist-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderHistory();
+}
+
+// ── INIT ──
+loadState();
+update();
+</script>
+</body>
+</html>
